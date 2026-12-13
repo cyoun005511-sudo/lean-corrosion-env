@@ -102,8 +102,6 @@ def best_constants(d: pd.DataFrame) -> dict[str, float]:
     return out
 
 
-# Winkler 2016 is left out of "predict": its IE spread (SD 21 points) is below the assumed noise (25),
-# so even a perfect answer barely beats the constant (oracle reward ~0.1). It stays in "compare".
 PREDICT_SOURCES = ("ozkan2024", "harvey2011")
 
 

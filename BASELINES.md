@@ -6,17 +6,14 @@ Mean reward per item. predict: skill over the best constant, in units of the noi
 |---|---|---|---|---|---|---|---|
 | train | compare | harvey2011 | 53 | +0.02 | +0.32 | +1.00 | +1.00 |
 | train | compare | ozkan2024 | 400 | +0.00 | +0.00 | +0.98 | +1.00 |
-| train | compare | winkler2016 | 800 | +0.00 | -0.00 | +1.00 | +1.00 |
 | train | predict | harvey2011 | 14 | +0.00 | -2.55 | +1.01 | +1.25 |
 | train | predict | ozkan2024 | 52 | +0.00 | -0.45 | +1.12 | +1.27 |
 | dev | compare | harvey2011 | 1 | +1.00 | +1.00 | -1.00 | +1.00 |
 | dev | compare | ozkan2024 | 14 | +0.00 | -0.29 | +0.29 | +1.00 |
-| dev | compare | winkler2016 | 48 | +0.00 | +0.17 | +0.29 | +1.00 |
 | dev | predict | harvey2011 | 2 | +0.00 | +0.47 | -0.56 | +2.86 |
 | dev | predict | ozkan2024 | 6 | +0.00 | -0.71 | +0.16 | +1.21 |
 | test | compare | harvey2011 | 17 | +0.06 | +0.06 | +0.53 | +1.00 |
 | test | compare | ozkan2024 | 86 | +0.00 | -0.07 | +0.65 | +1.00 |
-| test | compare | winkler2016 | 172 | +0.00 | +0.06 | +0.02 | +1.00 |
 | test | predict | harvey2011 | 7 | +0.00 | +0.51 | +0.59 | +1.96 |
 | test | predict | ozkan2024 | 15 | +0.00 | -0.70 | +0.61 | +1.36 |
 

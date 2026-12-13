@@ -1,95 +1,109 @@
 # Lean corrosion environment
 
-An RL / evaluation environment where a model reads a molecule (SMILES) and the conditions of a real experiment, predicts the result, and is scored against the measurement. Domain: organic corrosion inhibitors for aluminium alloy AA2024 in NaCl solution. Part of the *Lean de la corrosion* project.
+An RL and evaluation environment for chemistry reasoning against **real measurements**: a model reads a molecule (SMILES) and the conditions of a published corrosion experiment, predicts the outcome, and is scored against what the laboratory measured.
+
+## The problem
+
+Corrosion inhibitors are small molecules that slow the corrosion of a metal. Finding good ones is mostly trial and error: public data are scarce, and laboratories disagree with each other because methods, alloys and electrolytes differ. An AI that proposes inhibitors needs a verifier that tells it, honestly, how close it got. This environment is that verifier for existing data. It is a first step: the project's goal is a physical bench that measures new molecules the same way every time.
 
 ## Tasks
 
 | Task | Input | Output | Reward |
 |---|---|---|---|
-| `predict` | one molecule + the conditions of one laboratory | inhibition efficiency IE in % (-100 to 100) | skill over the best constant answer, with a dead zone equal to the measurement noise (see below) |
-| `compare` | two molecules measured by the same laboratory under the same conditions | `A` or `B`: which protects better | +1 correct, -1 wrong |
+| `predict` | one molecule + the conditions of one laboratory | inhibition efficiency IE in %, from -100 to 100 | skill over the best constant answer, with a dead zone equal to the measurement noise |
+| `compare` | two molecules measured by the same laboratory under the same conditions | `A` or `B`: which one protects better | +1 correct, -1 wrong |
 
-The answer goes in `<answer>...</answer>`, exactly once. Reasoning before it is allowed.
+IE = 100 × (1 − corrosion rate with inhibitor / corrosion rate without). The model may reason, then gives its answer once, inside `<answer>...</answer>`.
 
-**One laboratory per task.** Agreement between laboratories is weak (Spearman ρ = 0.29 between the optical screen and LPR on shared molecules, see `../docs/donnees-comparables.md`), so a task never mixes two sources.
+**One laboratory per task.** Laboratories agree poorly (Spearman ρ = 0.29 between an optical screen and electrochemistry on shared molecules), so a task never mixes two sources.
 
-### Data
+## Data
 
-| Source | Lab, method | Molecules | Tasks |
+All measurements: aluminium alloy AA2024 in NaCl solution, organic inhibitors at 1 mM.
+
+| Source | Laboratory and method | Molecules | Licence |
 |---|---|---|---|
-| `ozkan2024` | Hereon, LPR averaged over 24 h, 3 replicates | 73 | predict, compare |
-| `winkler2016` | CSIRO, optical rating, 24 h, pH 4 and 10 | 101 (202 conditions) | compare only |
-| `harvey2011` | CSIRO, weight loss, 28 days | 23 | predict, compare (small, indicative) |
+| `ozkan2024` | Hereon (Özkan et al., *npj Mater. Degrad.* 2024): linear polarisation resistance averaged over 24 h, 3 replicates, 0.1 M NaCl | 73 | CC BY 4.0 |
+| `harvey2011` | CSIRO (Harvey et al., *Corros. Sci.* 2011): weight loss after 28 days, via Winkler et al., *Green Chem.* 2014 | 23 | CC BY 3.0 |
 
-`winkler2016` is not used for `predict`: its IE spread (SD 21 points) is below the measurement noise we assume (25 points), so even a perfect answer barely beats a constant (oracle reward about +0.1). Licences and exclusions: [LICENSES.md](LICENSES.md).
+Items per split (train / dev / test): `predict` 66 / 8 / 22, `compare` 453 / 15 / 103. Details: [`lean_corrosion_env/items/summary.json`](lean_corrosion_env/items/summary.json). Licences, exclusions and attribution text: [LICENSES.md](LICENSES.md).
 
-Counts per split: [`lean_corrosion_env/items/summary.json`](lean_corrosion_env/items/summary.json).
+A third source, the CSIRO optical screen (Winkler et al. 2016), was removed: its rankings were not learnable across scaffolds (random forest +0.02 on test pairs, chance = 0). See [`archive/winkler2016/`](archive/winkler2016/README.md).
 
-### Rewards
+## What the reward measures
 
-Noise tolerance `tol` = 25 IE points: the pooled SD between replicates in Özkan 2024 (25.1, `../sim/out/ozkan_stats.json`). The other sources publish no replicates, so the same value is used there as an **estimate**.
+**Noise tolerance** `tol` = 25 IE points: the pooled standard deviation between replicates in Özkan 2024 (25.1). Harvey 2011 publishes no replicates, so the same value is used there as an estimate.
 
-- `predict`: loss `L(x) = max(|x − y| − tol, 0)`, so errors inside the noise cost nothing. Reward `= (L(c) − L(pred)) / tol`, where `c` is the constant minimising the mean loss on the train split of that source. Answering `c` scores exactly 0, and no constant beats 0 on the train split. Not clipped, because clipping would let some constants score above 0. Example: being 50 points closer to the truth than `c`, beyond the noise, scores +2.
+- `predict`: loss `L(x) = max(|x − y| − tol, 0)`, so errors inside the measurement noise cost nothing. Reward = `(L(c) − L(pred)) / tol`, where `c` is the constant that minimises the mean loss on the train split of that source. Answering `c` scores exactly 0, and no constant beats 0 on the train split. The reward is not clipped, because clipping would let some constants score above 0. Example: an answer 50 points closer to the truth than `c`, beyond the noise, scores +2.
 - `compare`: pairs whose measured difference is below `tol` are excluded. The A/B order is balanced, so always answering `A` scores about 0.
 - An unparseable answer, several `<answer>` tags, a number outside [-100, 100], `nan`, `inf` or `1e2`: `predict` scores as the worst number for that item, `compare` scores -1.
 
-### Splits
+The tests check all of this: no constant earns points, random answers lose, malformed answers never pay ([`tests/test_env.py`](tests/test_env.py)).
 
-By Bemis-Murcko scaffold (acyclic molecules each form their own group), 60 / 10 / 30 %, with the same assignment in every source: a scaffold seen in training never appears in dev or test, whichever laboratory measured it. Test is large because the sources are small.
+**Splits.** By Bemis-Murcko scaffold, 60 / 10 / 30 %, with the same assignment in every source: a scaffold seen in training never appears in dev or test. The test split is large because the sources are small.
 
-**Hidden test.** `items/hidden/test.jsonl` is not committed; only its SHA-256 is (`items/test.sha256`). Rebuild it with `python -m lean_corrosion_env.build`. Honest limit: all sources are public, so anyone can rebuild the test set. Hiding it protects against accidental contamination (crawled copies of this repository), not against deliberate cheating. The truly hidden test will be new measurements from the project's own bench.
+**Hidden test.** `items/hidden/test.jsonl` is not in the repository; only its SHA-256 is (`items/test.sha256`). The tests check that it was never committed. Honest limit: the sources are public, so anyone can rebuild the test set. Hiding it protects against accidental contamination (crawled copies of this repository), not against deliberate cheating. The truly hidden test will be new measurements from the project's own bench.
 
-## Baselines
+## Baselines (test split, mean reward per item)
 
-Full table: [BASELINES.md](BASELINES.md). Test split, mean reward per item:
-
-| Task / source | n | constant | random | random forest (Morgan FP) | oracle |
+| Task / source | n | constant | random | random forest on Morgan fingerprints | oracle |
 |---|---|---|---|---|---|
 | predict / ozkan2024 | 15 | +0.00 | −0.70 | +0.61 | +1.36 |
 | predict / harvey2011 | 7 | +0.00 | +0.51 | +0.59 | +1.96 |
 | compare / ozkan2024 | 86 | +0.00 | −0.07 | +0.65 | +1.00 |
-| compare / winkler2016 | 172 | +0.00 | +0.06 | +0.02 | +1.00 |
 | compare / harvey2011 | 17 | +0.06 | +0.06 | +0.53 | +1.00 |
 
-Reading: a random forest on fingerprints ranks Özkan molecules well (+0.65, i.e. 82 % of pairs right) but does nothing on the optical screen across scaffolds (+0.02). Groups below 20 items are indicative only. The zero-shot LLM baseline is not run yet: it needs an API key, i.e. spending (`lean_corrosion_env/llm_baseline.py`).
+The random forest ranks 82 % of the Özkan test pairs correctly. Full table, all splits: [BASELINES.md](BASELINES.md). A zero-shot LLM baseline is scripted ([`llm_baseline.py`](lean_corrosion_env/llm_baseline.py)) but not run yet.
 
-## Format: why `verifiers`
+## Limits
 
-We compared Prime Intellect's [`verifiers`](https://github.com/PrimeIntellect-ai/verifiers) (MIT) and NVIDIA [NeMo Gym](https://github.com/NVIDIA-NeMo/Gym) (Apache-2.0) from their documentation, December 2026.
+- **Small.** 80 distinct molecules (96 measurements); test groups of 7 to 86 items. Scores on groups below 20 items are indicative only.
+- **One alloy, one electrolyte.** AA2024 in NaCl. Nothing here says anything about steel, concrete or other media.
+- **Noise estimated, not measured, for Harvey 2011.**
+- **Public sources.** The hidden test protects against contamination, not against cheating (see above).
 
-- `verifiers`: one Python package (Python 3.11+); a single-turn task is a `Taskset` that yields tasks and one `@vf.reward` method. Published on the Environments Hub with `prime env push`.
-- NeMo Gym: Python ≥ 3.13.14, a clone of the monorepo, and three cooperating servers (agent, model, resources server) plus a YAML config per environment. Built for large tool-using environments.
-
-For a single-turn task with a reward that is one Python function, `verifiers` is far lighter, and the Hub gives the visibility we want. NeMo Gym can also run `verifiers` environments through its bridge. Caveat: the `verifiers` v1 API is weeks old (v0, with `load_environment` / `SingleTurnEnv`, is deprecated), so the version is pinned (`verifiers==0.5.1`).
-
-All the logic (prompts, parsing, rewards) is framework-free (`reward.py`, standard library only); `vf_taskset.py` is a thin adapter. Porting to another framework means rewriting only that file.
-
-## Use
+## Run an evaluation
 
 ```bash
-cd env
 pip install -e ".[test]"
-python -m lean_corrosion_env.build        # writes items/ (train, dev, and the hidden test)
-python -m lean_corrosion_env.baselines    # writes BASELINES.md
-python -m pytest                           # anti-cheat, splits, format, adapter
+python -m pytest                              # anti-cheat, splits, leaks, format
 
-pip install -e ".[verifiers]"             # then, on Linux/macOS:
+pip install -e ".[verifiers]"                 # Prime Intellect verifiers, v1 API, pinned to 0.5.1
 vf-validate lean_corrosion_env -n 1 --only-setup
+vf-run lean_corrosion_env -n 20 -r 1          # model and endpoint flags: see `vf-run --help` (untested here)
+# The verifiers CLI imports the Unix-only fcntl module: use Linux or macOS.
 ```
 
-Tested on Windows with Python 3.12: build, baselines, the 37 tests, and the `verifiers` adapter (loading and scoring tasks). Not tested: the `vf-validate` / `vf-run` command-line tools, which import the Unix-only `fcntl` module and fail on Windows. To check on Linux before publishing.
+From Python, without any RL framework:
+
+```python
+import json
+from lean_corrosion_env.reward import score
+items = [json.loads(l) for l in open("lean_corrosion_env/items/dev.jsonl")]
+print(score(items[0], "<answer>42</answer>"))
+```
+
+Taskset options (`CorrosionConfig`): `split` = train / dev / test, `task_kind` = predict / compare / both, `source` = ozkan2024 / harvey2011 / all. The test split needs `items/hidden/test.jsonl`, which is not distributed.
+
+## Why `verifiers`
+
+We compared Prime Intellect's [`verifiers`](https://github.com/PrimeIntellect-ai/verifiers) (MIT) and NVIDIA [NeMo Gym](https://github.com/NVIDIA-NeMo/Gym) (Apache-2.0) from their documentation, December 2026. `verifiers` is a single Python package where a single-turn task is a `Taskset` plus one `@vf.reward` method, published on the Environments Hub. NeMo Gym needs Python ≥ 3.13.14, the full monorepo and three cooperating servers. For a reward that is one Python function, `verifiers` is far lighter. The v1 API is recent, so the version is pinned. All logic (prompts, parsing, rewards) lives in framework-free code (`reward.py` uses only the standard library); porting means rewriting only `vf_taskset.py`.
 
 ## Layout
 
 ```
 lean_corrosion_env/
-  reward.py        parsing + rewards (stdlib only)
+  reward.py        parsing and rewards (standard library only)
   tasks.py         splits, items, prompts
-  data.py          loads the raw sources from ../data
-  build.py         writes items/
+  data.py, build.py, archive.py   rebuild the items from the raw sources (needs the parent project's data/)
   baselines.py     constant, random, random forest, oracle
-  llm_baseline.py  zero-shot LLM via an OpenAI-compatible API (not run)
+  llm_baseline.py  zero-shot LLM through an OpenAI-compatible API
   vf_taskset.py    verifiers v1 adapter
-  items/           train.jsonl, dev.jsonl, summary.json, test.sha256 (hidden/ is not committed)
+  items/           train.jsonl, dev.jsonl, summary.json, test.sha256
+archive/winkler2016/   removed tasks, with the reason
 tests/
 ```
+
+## Licences and attribution
+
+Code: MIT. Task data: CC BY 4.0, derived from: C. Özkan et al., *npj Mater. Degrad.* (2024), https://doi.org/10.1038/s41529-024-00435-z, CC BY 4.0; T. G. Harvey et al., *Corros. Sci.* 53 (2011) 2184-2190, via D. A. Winkler et al., *Green Chem.* 16 (2014) 3349, https://doi.org/10.1039/c3gc42540a, CC BY 3.0. Archived data: Winkler et al., *Corros. Sci.* 106 (2016), via DATACORTECH (Galvão et al. 2024), CC BY 4.0. See [LICENSES.md](LICENSES.md).

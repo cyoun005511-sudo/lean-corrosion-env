@@ -2,7 +2,7 @@
 
 Sources kept (see env/LICENSES.md):
 - ozkan2024   : Özkan et al. 2024, LPR averaged over 24 h, AA2024-T3, 0.1 M NaCl, ~3 replicates. CC BY 4.0.
-- winkler2016 : Winkler et al. 2016 high-throughput optical screen, AA2024, 0.1 M NaCl, 24 h, pH 4 and 10,
+- winkler2016 : ARCHIVED, not used in the tasks (see env/archive/). Winkler et al. 2016 high-throughput optical screen, AA2024, 0.1 M NaCl, 24 h, pH 4 and 10,
                 as redistributed by DATACORTECH (Galvão et al. 2024). CC BY 4.0.
 - harvey2011  : Harvey et al. 2011 weight loss, 28 days, 1 mM, as tabulated in Winkler et al. 2014
                 (Green Chem., CC BY 3.0).
@@ -116,9 +116,15 @@ def _from_merged(source_tag: str, key: str) -> pd.DataFrame:
                          "ie": _clip(d["ie_raw"]), "ie_raw": d["ie_raw"], "ie_sd": d["ie_sd"], "n_rep": d["n_rep"]})
 
 
-def load_all() -> pd.DataFrame:
-    d = pd.concat([load_ozkan(), _from_merged("winkler2016_optique", "winkler2016"),
-                   _from_merged("harvey2011_masse", "harvey2011")], ignore_index=True)
+# Archived (v2 suite, 13/12/2026): Winkler 2016 optical ratings. Rankings across scaffolds were not learnable
+# (random forest +0.02 on the test pairs). Kept only for env/archive/; see env/archive/winkler2016/README.md.
+ARCHIVED_SOURCES = ("winkler2016",)
+
+
+def load_all(include_archived: bool = False) -> pd.DataFrame:
+    d = pd.concat([load_ozkan(), _from_merged("harvey2011_masse", "harvey2011")]
+                  + ([_from_merged("winkler2016_optique", "winkler2016")] if include_archived else []),
+                  ignore_index=True)
     d["parent_smiles"] = d["smiles"].map(parent)
     d = d.dropna(subset=["parent_smiles", "ie"])
     # Same parent measured twice under the same condition in one source (salt vs acid): average.

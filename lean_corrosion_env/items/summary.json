@@ -2,25 +2,19 @@
   "train": {
     "predict/harvey2011": 14,
     "predict/ozkan2024": 52,
-    "predict/winkler2016": 0,
     "compare/harvey2011": 53,
-    "compare/ozkan2024": 400,
-    "compare/winkler2016": 800
+    "compare/ozkan2024": 400
   },
   "dev": {
     "predict/harvey2011": 2,
     "predict/ozkan2024": 6,
-    "predict/winkler2016": 0,
     "compare/harvey2011": 1,
-    "compare/ozkan2024": 14,
-    "compare/winkler2016": 48
+    "compare/ozkan2024": 14
   },
   "test": {
     "predict/harvey2011": 7,
     "predict/ozkan2024": 15,
-    "predict/winkler2016": 0,
     "compare/harvey2011": 17,
-    "compare/ozkan2024": 86,
-    "compare/winkler2016": 172
+    "compare/ozkan2024": 86
   }
 }

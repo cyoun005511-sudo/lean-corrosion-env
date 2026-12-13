@@ -19,7 +19,7 @@ ITEMS = Path(__file__).resolve().parent / "items"
 class CorrosionConfig(vf.TasksetConfig):
     split: Literal["train", "dev", "test"] = "train"
     task_kind: Literal["predict", "compare", "both"] = "both"
-    source: Literal["ozkan2024", "winkler2016", "harvey2011", "all"] = "all"
+    source: Literal["ozkan2024", "harvey2011", "all"] = "all"
 
 
 class CorrosionData(vf.TaskData):

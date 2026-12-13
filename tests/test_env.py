@@ -135,3 +135,32 @@ def test_shipped_files_match_build_and_hide_test(built):
 def test_targets_in_range(built):
     for it in _items(built, None, "predict"):
         assert -100 <= it["info"]["ie"] <= 100 and math.isfinite(it["info"]["baseline"])
+
+
+# ------------------------------------------------------------ leaks of the hidden test
+
+def test_archive_has_no_test_items(built):
+    from lean_corrosion_env.archive import ARCHIVE
+    from lean_corrosion_env.data import load_all
+    from lean_corrosion_env.tasks import add_splits
+    test_smiles = set(add_splits(load_all(include_archived=True)).query("split == 'test'")["parent_smiles"])
+    for f in ARCHIVE.glob("*.jsonl"):
+        for line in f.read_text(encoding="utf-8").splitlines():
+            it = json.loads(line)
+            assert it["split"] != "test"
+            assert not {it["info"]["smiles_a"], it["info"]["smiles_b"]} & test_smiles
+
+
+def test_hidden_test_never_tracked_by_git():
+    import shutil
+    import subprocess
+    if shutil.which("git") is None:
+        pytest.skip("git not available")
+    root = OUT.parents[1]
+    r = subprocess.run(["git", "log", "--all", "--format=%H", "--", "lean_corrosion_env/items/hidden"],
+                       cwd=root, capture_output=True, text=True)
+    if r.returncode != 0:
+        pytest.skip("not a git checkout")
+    assert r.stdout.strip() == "", "the hidden test was committed at some point"
+    ignored = subprocess.run(["git", "check-ignore", "-q", "lean_corrosion_env/items/hidden/test.jsonl"], cwd=root)
+    assert ignored.returncode == 0, "items/hidden/ must be git-ignored"
