@@ -66,7 +66,8 @@ The random forest ranks 82 % of the Özkan test pairs correctly. Full table, all
 
 ```bash
 pip install -e ".[test]"
-python -m pytest                              # anti-cheat, splits, leaks, format
+python -m pytest                              # anti-cheat, splits, leaks, format. Standalone checkout: the tests
+                                              # that rebuild items from the raw sources are skipped; tests/test_shipped.py runs.
 
 pip install -e ".[verifiers]"                 # Prime Intellect verifiers, v1 API, pinned to 0.5.1
 vf-validate lean_corrosion_env -n 1 --only-setup

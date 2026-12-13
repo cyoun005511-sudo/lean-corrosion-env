@@ -12,8 +12,13 @@ from lean_corrosion_env.reward import parse_choice, parse_number, score
 from lean_corrosion_env.tasks import PREDICT_SOURCES
 
 
+RAW = OUT.parents[2] / "data" / "ozkan2024"
+
+
 @pytest.fixture(scope="module")
 def built():
+    if not RAW.exists():
+        pytest.skip("raw sources not available (standalone checkout): see tests/test_shipped.py")
     return build_items()
 
 
