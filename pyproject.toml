@@ -1,0 +1,27 @@
+[project]
+name = "lean-corrosion-env"
+version = "0.1.0"
+description = "RL environment: predict and rank aluminium corrosion inhibitors against real, licensed measurements."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []                      # runtime (reward + loading items) is standard library only
+
+[project.optional-dependencies]
+verifiers = ["verifiers==0.5.1"]       # v1 API; pinned because it is still moving
+build = ["numpy", "pandas", "openpyxl", "rdkit", "scikit-learn"]   # rebuilding items and baselines
+test = ["pytest", "numpy", "pandas", "openpyxl", "rdkit", "scikit-learn"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["lean_corrosion_env"]
+
+[tool.setuptools.package-data]
+lean_corrosion_env = ["items/*.jsonl", "items/*.json", "items/*.sha256"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
