@@ -19,4 +19,19 @@ Mean reward per item. predict: skill over the best constant, in units of the noi
 
 Small groups (n < 20) are indicative only. The train rows of rf_morgan are in-sample (optimistic).
 verifiers adapter tested with verifiers 0.5.1 and 0.5.2.dev22 (`vf-validate --only-setup`, 46 tests), December 2026.
-Zero-shot LLM: not run yet (needs an API key, i.e. spending). Script: `lean_corrosion_env/llm_baseline.py`.
+## Zero-shot LLMs (test split, 14/12/2026)
+
+Mean reward, same scale as above. Through OpenRouter, temperature 0, `max_tokens` 8000, reasoning effort medium
+(low for qwen3.8-27b: at medium it often reasoned past 8000 tokens and returned nothing). Script: `lean_corrosion_env/llm_baseline.py`.
+`parsed` = share of replies with exactly one well-formed answer (the rest score as worst answers).
+
+| model | size | compare harvey2011 (n=17) | compare ozkan2024 (n=86) | predict harvey2011 (n=7) | predict ozkan2024 (n=15) | parsed | 95% CI, compare ozkan2024 |
+|---|---|---|---|---|---|---|---|
+| rf_morgan (reference) | | +0.53 | +0.65 | +0.59 | +0.61 | | |
+| `qwen/qwen4-35b-a3b` | small (3B active) | +0.76 | +0.33 | +0.42 | -0.19 | 91% | [+0.12 ; +0.53] |
+| `qwen/qwen3.8-27b` | medium | +0.76 | +0.37 | +0.21 | -0.17 | 99% | [+0.16 ; +0.56] |
+| `qwen/qwen4-max` | large | +0.88 | +0.49 | +1.11 | +0.27 | 100% | [+0.28 ; +0.65] |
+| `anthropic/claude-opus-5.5` | frontier, closed | +0.88 | +0.77 | +0.94 | +0.32 | 100% | [+0.63 ; +0.88] |
+
+The CI is an item bootstrap. Items are not independent (103 compare pairs come from 18 molecules), so the true intervals are wider.
+The data were published (Harvey 2011, Ozkan 2024): models may have seen them in training.
