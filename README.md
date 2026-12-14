@@ -53,7 +53,18 @@ The tests check all of this: no constant earns points, random answers lose, malf
 | compare / ozkan2024 | 86 | +0.00 | −0.07 | +0.65 | +1.00 |
 | compare / harvey2011 | 17 | +0.06 | +0.06 | +0.53 | +1.00 |
 
-The random forest ranks 82 % of the Özkan test pairs correctly. Full table, all splits: [BASELINES.md](BASELINES.md). A zero-shot LLM baseline is scripted ([`llm_baseline.py`](lean_corrosion_env/llm_baseline.py)) but not run yet.
+The random forest ranks 82 % of the Özkan test pairs correctly. Full table, all splits: [BASELINES.md](BASELINES.md).
+
+Zero-shot LLMs (December 2026, temperature 0, reasoning effort medium; script [`llm_baseline.py`](lean_corrosion_env/llm_baseline.py)):
+
+| Task / source | qwen4-35b-a3b | qwen3.8-27b | qwen4-max | claude-opus-5.5 |
+|---|---|---|---|---|
+| predict / ozkan2024 | −0.19 | −0.17 | +0.27 | +0.32 |
+| predict / harvey2011 | +0.42 | +0.21 | +1.11 | +0.94 |
+| compare / ozkan2024 | +0.33 | +0.37 | +0.49 | +0.77 |
+| compare / harvey2011 | +0.76 | +0.76 | +0.88 | +0.88 |
+
+Scores rise with model size and no model reaches the oracle. The best LLM beats the random forest on `compare` but not on `predict / ozkan2024`. The sources are published (2011, 2024), so part of an LLM's score may come from memory. Malformed answers (9 % for the smallest model, under 1 % for the others) score as the worst answer.
 
 ## Limits
 
