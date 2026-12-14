@@ -69,8 +69,8 @@ pip install -e ".[test]"
 python -m pytest                              # anti-cheat, splits, leaks, format. Standalone checkout: the tests
                                               # that rebuild items from the raw sources are skipped; tests/test_shipped.py runs.
 
-pip install -e ".[verifiers]"                 # Prime Intellect verifiers, v1 API, pinned to 0.5.1
-vf-validate lean_corrosion_env -n 1 --only-setup
+pip install -e ".[verifiers]"                 # Prime Intellect verifiers, v1 API: >=0.5.1,<0.6
+vf-validate lean_corrosion_env -n 1 --only-setup --runtime.type subprocess   # default runtime is Prime's cloud (needs `prime login`)
 vf-run lean_corrosion_env -n 20 -r 1          # model and endpoint flags: see `vf-run --help` (untested here)
 # The verifiers CLI imports the Unix-only fcntl module: use Linux or macOS.
 ```
@@ -88,7 +88,7 @@ Taskset options (`CorrosionConfig`): `split` = train / dev / test, `task_kind` =
 
 ## Why `verifiers`
 
-We compared Prime Intellect's [`verifiers`](https://github.com/PrimeIntellect-ai/verifiers) (MIT) and NVIDIA [NeMo Gym](https://github.com/NVIDIA-NeMo/Gym) (Apache-2.0) from their documentation, December 2026. `verifiers` is a single Python package where a single-turn task is a `Taskset` plus one `@vf.reward` method, published on the Environments Hub. NeMo Gym needs Python ≥ 3.13.14, the full monorepo and three cooperating servers. For a reward that is one Python function, `verifiers` is far lighter. The v1 API is recent, so the version is pinned. All logic (prompts, parsing, rewards) lives in framework-free code (`reward.py` uses only the standard library); porting means rewriting only `vf_taskset.py`.
+We compared Prime Intellect's [`verifiers`](https://github.com/PrimeIntellect-ai/verifiers) (MIT) and NVIDIA [NeMo Gym](https://github.com/NVIDIA-NeMo/Gym) (Apache-2.0) from their documentation, December 2026. `verifiers` is a single Python package where a single-turn task is a `Taskset` plus one `@vf.reward` method, published on the Environments Hub. NeMo Gym needs Python ≥ 3.13.14, the full monorepo and three cooperating servers. For a reward that is one Python function, `verifiers` is far lighter. The v1 API is recent, so the version range is narrow (tested with verifiers 0.5.1 and 0.5.2.dev22). All logic (prompts, parsing, rewards) lives in framework-free code (`reward.py` uses only the standard library); porting means rewriting only `vf_taskset.py`.
 
 ## Layout
 

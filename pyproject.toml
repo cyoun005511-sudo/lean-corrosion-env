@@ -5,22 +5,22 @@ description = "RL environment: predict and rank aluminium corrosion inhibitors a
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
+keywords = ["reinforcement-learning", "chemistry", "corrosion", "inhibitors", "verifiers"]
+# Read by `prime env push` (Environments Hub). Not a standard [project] key: hatchling accepts it, setuptools does not.
+tags = ["chemistry", "corrosion", "science", "single-turn", "train", "eval"]
 dependencies = []                      # runtime (reward + loading items) is standard library only
 
 [project.optional-dependencies]
-verifiers = ["verifiers==0.5.1"]       # v1 API; pinned because it is still moving
+verifiers = ["verifiers>=0.5.1,<0.6"]  # v1 API; tested with 0.5.1 and 0.5.2.dev22 (Dec 2026); still moving
 build = ["numpy", "pandas", "openpyxl", "rdkit", "scikit-learn"]   # rebuilding items and baselines
 test = ["pytest", "numpy", "pandas", "openpyxl", "rdkit", "scikit-learn"]
 
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
 
-[tool.setuptools]
-packages = ["lean_corrosion_env"]
-
-[tool.setuptools.package-data]
-lean_corrosion_env = ["items/*.jsonl", "items/*.json", "items/*.sha256"]
+[tool.hatch.build.targets.wheel]
+packages = ["lean_corrosion_env"]   # .gitignore is honoured: items/hidden/ never enters the wheel
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

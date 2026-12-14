@@ -1,6 +1,6 @@
-"""Adapter for Prime Intellect `verifiers` (v1 API, tested with verifiers==0.5.1).
+"""Adapter for Prime Intellect `verifiers` (v1 API, tested with verifiers 0.5.1 and 0.5.2.dev22).
 
-Install: pip install -e env[verifiers]     Check: vf-validate lean_corrosion_env -n 1 --only-setup
+Install: pip install -e env[verifiers]     Check: vf-validate lean_corrosion_env -n 1 --only-setup --runtime.type subprocess
 All the logic (prompts, parsing, rewards) lives in tasks.py; this file only wraps it.
 """
 from __future__ import annotations

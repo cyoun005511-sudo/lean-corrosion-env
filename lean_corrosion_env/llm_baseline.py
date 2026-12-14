@@ -16,7 +16,7 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
-from .reward import SYSTEM_PROMPT, score
+from .reward import SYSTEM_PROMPT, parse_choice, parse_number, score
 
 ENV = Path(__file__).resolve().parents[1]
 
@@ -33,7 +33,7 @@ def ask(base_url, key, model, prompt, temperature=0.0):
     req = urllib.request.Request(base_url.rstrip("/") + "/chat/completions", data=body, headers={
         "Content-Type": "application/json", "Authorization": f"Bearer {key}"})
     with urllib.request.urlopen(req, timeout=300) as r:
-        return json.load(r)["choices"][0]["message"]["content"]
+        return json.load(r)["choices"][0]["message"]["content"] or ""   # some reasoning models return null
 
 
 def main():
@@ -50,10 +50,13 @@ def main():
         for it in items:
             reply = ask(base, key, model, it["prompt"])   # network errors raise: they are not wrong answers
             r = score(it, reply)
-            groups[(it["task"], it["source"])].append(r)
-            f.write(json.dumps({"id": it["id"], "reply": reply, "reward": r}, ensure_ascii=False) + "\n")
-    for (task, source), rs in sorted(groups.items()):
-        print(f"{a.split} {task} {source} n={len(rs)} mean={statistics.mean(rs):+.2f}")
+            parse = parse_number if it["task"] == "predict" else parse_choice
+            ok = float(parse(reply or "") is not None)    # same as the `parsed` metric of the verifiers adapter
+            groups[(it["task"], it["source"])].append((r, ok))
+            f.write(json.dumps({"id": it["id"], "reply": reply, "reward": r, "parsed": ok}, ensure_ascii=False) + "\n")
+    for (task, source), rows in sorted(groups.items()):
+        rs, oks = zip(*rows)
+        print(f"{a.split} {task} {source} n={len(rs)} mean={statistics.mean(rs):+.2f} parsed={statistics.mean(oks):.0%}")
 
 
 if __name__ == "__main__":

@@ -18,4 +18,5 @@ Mean reward per item. predict: skill over the best constant, in units of the noi
 | test | predict | ozkan2024 | 15 | +0.00 | -0.70 | +0.61 | +1.36 |
 
 Small groups (n < 20) are indicative only. The train rows of rf_morgan are in-sample (optimistic).
+verifiers adapter tested with verifiers 0.5.1 and 0.5.2.dev22 (`vf-validate --only-setup`, 46 tests), December 2026.
 Zero-shot LLM: not run yet (needs an API key, i.e. spending). Script: `lean_corrosion_env/llm_baseline.py`.

@@ -6,3 +6,5 @@ build/
 results/
 # Hidden test split: never commit it.
 lean_corrosion_env/items/hidden/
+outputs/
+.prime/
