@@ -8,3 +8,4 @@ results/
 lean_corrosion_env/items/hidden/
 outputs/
 .prime/
+dist/
